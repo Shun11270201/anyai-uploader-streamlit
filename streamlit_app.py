@@ -73,7 +73,13 @@ def get_credentials(use_service_account: bool, uploaded_client_json: Optional[by
                 st.error('OAuthクライアントJSONが見つかりません。JSONをアップロードしてください。')
                 st.stop()
             flow = InstalledAppFlow.from_client_secrets_file(client_path, SCOPES)
-            creds = flow.run_local_server(port=0)
+            try:
+                # 通常は自動で既定ブラウザが開きます
+                creds = flow.run_local_server(port=0)
+            except Exception:
+                # ブラウザが見つからない/開けない環境向けフォールバック（ローカルのみ有効）
+                st.warning('既定ブラウザの自動起動に失敗しました。ローカル環境で以下のURLを開き、認可してください: http://localhost:8504')
+                creds = flow.run_local_server(port=8504, open_browser=False)
         with open(token_path, 'w') as token:
             token.write(creds.to_json())
     return creds
@@ -193,4 +199,3 @@ if run:
         st.error(f'Google API エラー: {e}')
     except Exception as e:
         st.error(f'想定外のエラー: {e}')
-
